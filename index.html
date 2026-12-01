@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>✨ ልዩ የ3D ስጦታ</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap');
+
+        :root {
+            --primary: #d4af37;
+            --bg-sky: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 60%, #ffffff 100%);
+            --glass: rgba(255, 255, 255, 0.92);
+            --text-dark: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Sans Ethiopic', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-sky);
+            color: var(--text-dark);
+        }
+
+        /* 1. Start Page (የመግቢያ ገጽ) */
+        #start-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: radial-gradient(circle at center, #ffffff 0%, #dbeafe 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.8s;
+        }
+
+        #start-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .start-gift-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+            filter: drop-shadow(0 15px 25px rgba(0,0,0,0.15));
+        }
+
+        .start-title {
+            font-size: 2.1rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0 0 10px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .start-subtitle {
+            font-size: 1.05rem;
+            color: #475569;
+            margin-bottom: 35px;
+            max-width: 320px;
+            line-height: 1.6;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #d4af37 0%, #aa8018 100%);
+            color: white;
+            border: none;
+            padding: 16px 45px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+
+        .start-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 2. 4K Sky & Clouds Background */
+        #sky-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .app-header-title {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #0f172a;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            pointer-events: auto;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.85);
+        }
+
+        .zoom-controls {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.85);
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #0f172a;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transition: transform 0.15s;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* 3. 3D Stage (Interactive 360° & Zoom) */
+        #stage-container {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            perspective: 1400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        #stage-container:active {
+            cursor: grabbing;
+        }
+
+        #world-3d {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.08s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Center Photo Frame */
+        .center-photo-container {
+            position: absolute;
+            width: 210px;
+            height: 290px;
+            transform-style: preserve-3d;
+            transform: translateZ(0px);
+            border-radius: 20px;
+            padding: 8px;
+            background: linear-gradient(135deg, #fff 0%, #f1f5f9 100%);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2), 0 0 0 2px rgba(212, 175, 55, 0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .center-photo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 14px;
+            pointer-events: none;
+        }
+
+        .center-photo-label {
+            position: absolute;
+            bottom: -15px;
+            background: var(--primary);
+            color: white;
+            padding: 4px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            white-space: nowrap;
+        }
+
+        /* Orbiting 3D Cards */
+        .orbit-card {
+            position: absolute;
+            width: 185px;
+            min-height: 125px;
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 2px solid rgba(212, 175, 55, 0.5);
+            border-radius: 18px;
+            padding: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            backface-visibility: visible;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .orbit-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(212, 175, 55, 0.3);
+        }
+
+        .orbit-icon {
+            font-size: 2.1rem;
+            margin-bottom: 6px;
+        }
+
+        .orbit-title {
+            font-weight: 800;
+            font-size: 1rem;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+
+        .orbit-hint {
+            font-size: 0.76rem;
+            color: #64748b;
+        }
+
+        /* 4. Modals */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: white;
+            width: 100%;
+            max-width: 480px;
+            max-height: 85vh;
+            border-radius: 24px;
+            padding: 22px;
+            overflow-y: auto;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+            position: relative;
+            animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 12px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            color: #0f172a;
+        }
+
+        .close-modal {
+            background: #f1f5f9;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            font-size: 1.1rem;
+            cursor: pointer;
+            color: #475569;
+        }
+
+        /* Gallery Grid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .gallery-item {
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 1;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Music List */
+        .song-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 12px 15px;
+            margin-bottom: 12px;
+        }
+
+        .song-title {
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        audio {
+            width: 100%;
+            height: 38px;
+            border-radius: 20px;
+        }
+
+        /* Message Text */
+        .message-content {
+            font-size: 1.02rem;
+            line-height: 1.75;
+            color: #334155;
+            white-space: pre-wrap;
+        }
+
+        /* Creator Mode Styles */
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.88rem;
+            margin-bottom: 6px;
+            color: #334155;
+        }
+
+        .form-group input[type="text"],
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.92rem;
+        }
+
+        .creator-status {
+            text-align: center;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #16a34a;
+            min-height: 20px;
+            margin-top: 6px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 13px;
+            border-radius: 12px;
+            font-size: 0.98rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+            font-family: inherit;
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+        }
+
+        .bottom-hint {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 40;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            color: #475569;
+            pointer-events: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            white-space: nowrap;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Start Page (የመግቢያ ገጽ) -->
+    <div id="start-screen">
+        <div class="start-gift-icon">🎁</div>
+        <h1 class="start-title" id="ui-start-title">ልዩ የ3D ስጦታ</h1>
+        <p class="start-subtitle" id="ui-start-subtitle">ይህንን ልዩ ስጦታ ለመክፈት ከታች ያለውን ቁልፍ ይጫኑ</p>
+        <button class="start-btn" onclick="enterExperience()">✨ ክፈት (Start)</button>
+    </div>
+
+    <!-- 2. 4K Sky & Clouds Canvas -->
+    <canvas id="sky-canvas"></canvas>
+
+    <!-- Top Navigation -->
+    <div class="top-bar">
+        <div class="app-header-title" id="secret-trigger">✨ ልዩ የ3D ስጦታ</div>
+        <div class="zoom-controls">
+            <button class="icon-btn" onclick="adjustZoom(0.15)" title="Zoom In">+</button>
+            <button class="icon-btn" onclick="adjustZoom(-0.15)" title="Zoom Out">−</button>
+            <button class="icon-btn" onclick="resetView()" title="Reset">⟲</button>
+        </div>
+    </div>
+
+    <!-- 3. 3D Interactive Stage -->
+    <div id="stage-container">
+        <div id="world-3d">
+            <!-- Center Photo -->
+            <div class="center-photo-container" id="center-frame">
+                <img id="ui-center-photo" src="https://placehold.co/600x800/fef3c7/b45309?text=Photo" onerror="this.src='https://placehold.co/600x800/fef3c7/b45309?text=Photo'" alt="Main Photo">
+                <div class="center-photo-label" id="ui-center-name">ልዩ ሰው</div>
+            </div>
+
+            <!-- Orbiting Panel 1: Photos -->
+            <div class="orbit-card" style="transform: rotateY(0deg) translateZ(250px) translateY(-40px);" onclick="openModal('modal-photos')">
+                <div class="orbit-icon">📸</div>
+                <div class="orbit-title">ትዝታዎች</div>
+                <div class="orbit-hint">ፎቶዎችን ለማየት ይንኩ</div>
+            </div>
+
+            <!-- Orbiting Panel 2: Music -->
+            <div class="orbit-card" style="transform: rotateY(120deg) translateZ(250px) translateY(20px);" onclick="openModal('modal-music')">
+                <div class="orbit-icon">🎵</div>
+                <div class="orbit-title">መዝሙር / ዘፈኖች</div>
+                <div class="orbit-hint">ለማዳመጥ ይንኩ</div>
+            </div>
+
+            <!-- Orbiting Panel 3: Message -->
+            <div class="orbit-card" style="transform: rotateY(240deg) translateZ(250px) translateY(-20px);" onclick="openModal('modal-message')">
+                <div class="orbit-icon">💌</div>
+                <div class="orbit-title">ልዩ መልዕክት</div>
+                <div class="orbit-hint">ለማንበብ ይንኩ</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-hint">👆 ዙሪያውን ለማየት ያንሸራትቱ • 🤏 ለማቅረብ/ለማራቅ Zoom ያድርጉ</div>
+
+    <!-- Modals -->
+    <!-- Photos Modal -->
+    <div class="modal-overlay" id="modal-photos" onclick="closeOnBg(event, 'modal-photos')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>📸 ትዝታዎች</h2>
+                <button class="close-modal" onclick="closeModal('modal-photos')">✕</button>
+            </div>
+            <div class="gallery-grid" id="ui-gallery-grid"></div>
+        </div>
+    </div>
+
+    <!-- Music Modal -->
+    <div class="modal-overlay" id="modal-music" onclick="closeOnBg(event, 'modal-music')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>🎵 ዘፈኖች / መዝሙሮች</h2>
+                <button class="close-modal" onclick="closeModal('modal-music')">✕</button>
+            </div>
+            <div id="ui-music-list"></div>
+        </div>
+    </div>
+
+    <!-- Message Modal -->
+    <div class="modal-overlay" id="modal-message" onclick="closeOnBg(event, 'modal-message')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>💌 ልዩ መልዕክት</h2>
+                <button class="close-modal" onclick="closeModal('modal-message')">✕</button>
+            </div>
+            <div class="message-content" id="ui-message-text"></div>
+        </div>
+    </div>
+
+    <!-- Creator Mode Modal -->
+    <div class="modal-overlay" id="modal-creator">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>🛠️ የአዘጋጅ ክፍል (Creator Mode)</h2>
+                <button class="close-modal" onclick="closeModal('modal-creator')">✕</button>
+            </div>
+            
+            <div class="form-group">
+                <label>የመግቢያ ገጽ ርዕስ (Start Title)</label>
+                <input type="text" id="edit-start-title">
+            </div>
+            <div class="form-group">
+                <label>የመግቢያ ገጽ መግለጫ (Start Subtitle)</label>
+                <input type="text" id="edit-start-subtitle">
+            </div>
+            <div class="form-group">
+                <label>መሃል ላይ የሚታይ የሰው ስም</label>
+                <input type="text" id="edit-center-name">
+            </div>
+            <div class="form-group">
+                <label>መሃል ላይ የሚታይ የሰው ፎቶ (4K/HD Image)</label>
+                <input type="file" accept="image/*" onchange="handleCenterPhotoUpload(this)">
+            </div>
+            <div class="form-group">
+                <label>የትዝታ ፎቶዎች (ብዙ ፎቶ መምረጥ ይችላሉ)</label>
+                <input type="file" accept="image/*" multiple onchange="handleGalleryUpload(this)">
+            </div>
+            <div class="form-group">
+                <label>ልዩ መልዕክት</label>
+                <textarea id="edit-message" rows="4"></textarea>
+            </div>
+            <hr style="border:0; border-top:1px solid #e2e8f0; margin:15px 0;">
+            <div class="form-group">
+                <label>ዘፈን 1 ርዕስ እና ፋይል</label>
+                <input type="text" id="edit-song1-title" placeholder="የዘፈን 1 ርዕስ" style="margin-bottom:5px;">
+                <input type="file" accept="audio/*" onchange="handleAudioUpload(this, 0)">
+            </div>
+            <div class="form-group">
+                <label>ዘፈን 2 ርዕስ እና ፋይል</label>
+                <input type="text" id="edit-song2-title" placeholder="የዘፈን 2 ርዕስ" style="margin-bottom:5px;">
+                <input type="file" accept="audio/*" onchange="handleAudioUpload(this, 1)">
+            </div>
+            <div class="form-group">
+                <label>ዘፈን 3 ርዕስ እና ፋይል</label>
+                <input type="text" id="edit-song3-title" placeholder="የዘፈን 3 ርዕስ" style="margin-bottom:5px;">
+                <input type="file" accept="audio/*" onchange="handleAudioUpload(this, 2)">
+            </div>
+
+            <div class="creator-status" id="creator-status"></div>
+
+            <button class="btn-primary" onclick="saveCreatorChanges()">✅ ለውጦችን አስቀምጥ</button>
+            <button class="btn-primary btn-export" onclick="exportLockedHTML()">📥 የተቆለፈ index.html አውርድ</button>
+        </div>
+    </div>
+
+    <script>
+        // Default App Data (Updated & Locked on Export)
+        let APP_DATA = {
+            locked: false,
+            startTitle: "ልዩ የ3D ስጦታ",
+            startSubtitle: "ይህንን ልዩ ስጦታ ለመክፈት ከታች ያለውን ቁልፍ ይጫኑ",
+            centerName: "ልዩ ሰው",
+            centerPhoto: "https://placehold.co/600x800/fef3c7/b45309?text=Photo",
+            gallery: [
+                "https://placehold.co/400x400/fef3c7/b45309?text=1",
+                "https://placehold.co/400x400/e0f2fe/0369a1?text=2",
+                "https://placehold.co/400x400/fce7f3/be185d?text=3",
+                "https://placehold.co/400x400/dcfce7/15803d?text=4"
+            ],
+            message: "ሁልጊዜም በሕይወቴ ውስጥ ልዩ ቦታ አለህ/አለሽ። ይህ ትንሽ የ3D ስጦታ ለአንተ/ላንቺ ያለኝን ፍቅር እና አክብሮት የሚገልጽ ነው። መልካም ጊዜ!",
+            songs: [
+                { title: "🎵 ዘፈን 1", src: "" },
+                { title: "🎵 ዘፈን 2", src: "" },
+                { title: "🎵 ዘፈን 3", src: "" }
+            ]
+        };
+
+        function enterExperience() {
+            document.getElementById('start-screen').classList.add('hidden');
+        }
+
+        function renderApp() {
+            document.getElementById('ui-start-title').innerText = APP_DATA.startTitle;
+            document.getElementById('ui-start-subtitle').innerText = APP_DATA.startSubtitle;
+            document.getElementById('ui-center-name').innerText = APP_DATA.centerName;
+            document.getElementById('ui-center-photo').src = APP_DATA.centerPhoto;
+            document.getElementById('ui-message-text').innerText = APP_DATA.message;
+
+            const grid = document.getElementById('ui-gallery-grid');
+            grid.innerHTML = '';
+            APP_DATA.gallery.forEach((src, i) => {
+                const div = document.createElement('div');
+                div.className = 'gallery-item';
+                div.innerHTML = `<img src="${src}" onerror="this.src='https://placehold.co/400x400/fef3c7/b45309?text=${i + 1}'" loading="lazy">`;
+                grid.appendChild(div);
+            });
+
+            const musicList = document.getElementById('ui-music-list');
+            musicList.innerHTML = '';
+            APP_DATA.songs.forEach(song => {
+                const div = document.createElement('div');
+                div.className = 'song-item';
+                div.innerHTML = `
+                    <div class="song-title">${song.title}</div>
+                    ${song.src ? `<audio controls playsinline src="${song.src}"></audio>` : `<div style="font-size:0.8rem;color:#94a3b8;">ድምጽ አልተጨመረም</div>`}
+                `;
+                musicList.appendChild(div);
+            });
+        }
+
+        // 3D Rotation & Zoom Logic
+        let rotX = 0, rotY = 0, zoom = 1;
+        let isDragging = false, startX = 0, startY = 0;
+        let initialPinchDist = null;
+        const world = document.getElementById('world-3d');
+        const stage = document.getElementById('stage-container');
+
+        function updateTransform() {
+            world.style.transform = `scale(${zoom}) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+            document.getElementById('center-frame').style.transform = `rotateY(${-rotY * 0.5}deg) translateZ(0px)`;
+        }
+
+        function adjustZoom(delta) {
+            zoom = Math.min(Math.max(0.5, zoom + delta), 2.5);
+            updateTransform();
+        }
+
+        function resetView() {
+            rotX = 0; rotY = 0; zoom = 1;
+            updateTransform();
+        }
+
+        stage.addEventListener('mousedown', e => {
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', e => {
+            if (!isDragging) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            rotY += dx * 0.4;
+            rotX = Math.max(-35, Math.min(35, rotX - dy * 0.25));
+            startX = e.clientX;
+            startY = e.clientY;
+            updateTransform();
+        });
+
+        window.addEventListener('mouseup', () => isDragging = false);
+
+        stage.addEventListener('wheel', e => {
+            e.preventDefault();
+            adjustZoom(e.deltaY > 0 ? -0.1 : 0.1);
+        }, { passive: false });
+
+        stage.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                initialPinchDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+            }
+        }, { passive: false });
+
+        stage.addEventListener('touchmove', e => {
+            e.preventDefault();
+            if (e.touches.length === 1 && isDragging) {
+                const dx = e.touches[0].clientX - startX;
+                const dy = e.touches[0].clientY - startY;
+                rotY += dx * 0.45;
+                rotX = Math.max(-35, Math.min(35, rotX - dy * 0.3));
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                updateTransform();
+            } else if (e.touches.length === 2 && initialPinchDist) {
+                const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                const diff = (dist - initialPinchDist) * 0.005;
+                adjustZoom(diff);
+                initialPinchDist = dist;
+            }
+        }, { passive: false });
+
+        stage.addEventListener('touchend', () => {
+            isDragging = false;
+            initialPinchDist = null;
+        });
+
+        // 4K High-DPI Sky & Clouds Canvas
+        const canvas = document.getElementById('sky-canvas');
+        const ctx = canvas.getContext('2d');
+        let clouds = [];
+
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            canvas.style.width = window.innerWidth + 'px';
+            canvas.style.height = window.innerHeight + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function initClouds() {
+            clouds = Array.from({ length: 14 }, () => ({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                r: 35 + Math.random() * 65,
+                speed: 0.15 + Math.random() * 0.3,
+                opacity: 0.4 + Math.random() * 0.4
+            }));
+        }
+
+        function drawSky() {
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            clouds.forEach(c => {
+                c.x += c.speed;
+                if (c.x - c.r * 2 > window.innerWidth) c.x = -c.r * 2;
+                ctx.fillStyle = `rgba(255, 255, 255, ${c.opacity})`;
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+                ctx.arc(c.x + c.r * 0.6, c.y - c.r * 0.2, c.r * 0.8, 0, Math.PI * 2);
+                ctx.arc(c.x - c.r * 0.6, c.y - c.r * 0.1, c.r * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            requestAnimationFrame(drawSky);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        initClouds();
+        drawSky();
+
+        // Modals
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+        function closeOnBg(e, id) {
+            if (e.target.id === id) closeModal(id);
+        }
+
+        // Hidden Creator Mode (5 taps or ?edit=true)
+        let tapCount = 0, tapTimer;
+        document.getElementById('secret-trigger').addEventListener('click', () => {
+            if (APP_DATA.locked) return;
+            tapCount++;
+            clearTimeout(tapTimer);
+            tapTimer = setTimeout(() => tapCount = 0, 1500);
+            if (tapCount >= 5) {
+                tapCount = 0;
+                openCreatorMode();
+            }
+        });
+
+        if (window.location.search.includes('edit=true') && !APP_DATA.locked) {
+            setTimeout(openCreatorMode, 300);
+        }
+
+        function openCreatorMode() {
+            document.getElementById('edit-start-title').value = APP_DATA.startTitle;
+            document.getElementById('edit-start-subtitle').value = APP_DATA.startSubtitle;
+            document.getElementById('edit-center-name').value = APP_DATA.centerName;
+            document.getElementById('edit-message').value = APP_DATA.message;
+            document.getElementById('edit-song1-title').value = APP_DATA.songs[0].title;
+            document.getElementById('edit-song2-title').value = APP_DATA.songs[1].title;
+            document.getElementById('edit-song3-title').value = APP_DATA.songs[2].title;
+            document.getElementById('creator-status').innerText = '';
+            openModal('modal-creator');
+        }
+
+        function handleCenterPhotoUpload(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    APP_DATA.centerPhoto = e.target.result;
+                    document.getElementById('creator-status').innerText = '✅ የመሃል ፎቶ ተጭኗል!';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function handleGalleryUpload(input) {
+            if (input.files && input.files.length > 0) {
+                APP_DATA.gallery = [];
+                Array.from(input.files).forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        APP_DATA.gallery.push(e.target.result);
+                        document.getElementById('creator-status').innerText = `✅ ${APP_DATA.gallery.length} ፎቶዎች ተጭነዋል!`;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+
+        function handleAudioUpload(input, index) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    APP_DATA.songs[index].src = e.target.result;
+                    document.getElementById('creator-status').innerText = `✅ ዘፈን ${index + 1} ተጭኗል!`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function saveCreatorChanges() {
+            APP_DATA.startTitle = document.getElementById('edit-start-title').value;
+            APP_DATA.startSubtitle = document.getElementById('edit-start-subtitle').value;
+            APP_DATA.centerName = document.getElementById('edit-center-name').value;
+            APP_DATA.message = document.getElementById('edit-message').value;
+            APP_DATA.songs[0].title = document.getElementById('edit-song1-title').value;
+            APP_DATA.songs[1].title = document.getElementById('edit-song2-title').value;
+            APP_DATA.songs[2].title = document.getElementById('edit-song3-title').value;
+            renderApp();
+            document.getElementById('creator-status').innerText = '✅ ለውጦች ተቀምጠዋል!';
+        }
+
+        function exportLockedHTML() {
+            saveCreatorChanges();
+            closeModal('modal-creator');
+            const exportData = { ...APP_DATA, locked: true };
+            let html = document.documentElement.outerHTML;
+            const dataRegex = /let APP_DATA = \{[\s\S]*?\};/;
+            html = html.replace(dataRegex, `let APP_DATA = ${JSON.stringify(exportData)};`);
+            const blob = new Blob(['<!DOCTYPE html>\n' + html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        renderApp();
+    </script>
+</body>
+</html>
